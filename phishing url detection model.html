@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PhishGuard – Cinematic URL Analysis</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#e9eff8;--bg2:#fff;--tx:#0b1530;--mu:#5a6b8c;--ln:#c4d2e8;--ac:#0369a1;--ok:#15803d;
+--wn:#b45309;--bd:#dc2626;--bar:#0a0f1d;--bt:#cfe0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#04070e;--bg2:#0c1424;--tx:#e8eefb;--mu:#8795b5;--ln:#1e2c49;--ac:#38bdf8;--ok:#22c55e;--wn:#f59e0b;--bd:#ef4444;--bar:#000}}
+:root[data-theme="dark"]{--bg:#04070e;--bg2:#0c1424;--tx:#e8eefb;--mu:#8795b5;--ln:#1e2c49;--ac:#38bdf8;--ok:#22c55e;--wn:#f59e0b;--bd:#ef4444;--bar:#000}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;position:relative}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(70vmax 50vmax at 50% 40%,color-mix(in srgb,var(--ac) 14%,transparent),transparent 70%),linear-gradient(var(--ln) 1px,
+transparent 1px) 0 0/54px 54px,linear-gradient(90deg,var(--ln) 1px,transparent 1px) 0 0/54px 54px;opacity:.5;mask-image:radial-gradient(ellipse at 50% 45%,#000 10%,transparent 72%);
+-webkit-mask-image:radial-gradient(ellipse at 50% 45%,#000 10%,transparent 72%)}
+#grain{position:fixed;inset:-50%;z-index:30;pointer-events:none;opacity:.07;
+background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence baseFrequency='.9' numOctaves='2'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>");animation:grain .5s steps(4) infinite}
+#scan{position:fixed;inset:0;z-index:29;pointer-events:none;background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.07) 2px 3px)}
+#tint{position:fixed;inset:0;z-index:13;pointer-events:none;opacity:0;transition:opacity .6s;box-shadow:inset 0 0 22vmin 2vmin var(--tc,transparent)}
+body.danger #tint{--tc:var(--bd);opacity:1;animation:vig .9s ease-in-out infinite}body.safe #tint{--tc:var(--ok);opacity:.8}body.warn #tint{--tc:var(--wn);opacity:.8}
+#fx{position:fixed;inset:0;z-index:12;pointer-events:none}
+.bar{position:fixed;left:0;right:0;height:0;background:var(--bar);z-index:20;overflow:hidden;transition:height 1.2s cubic-bezier(.7,0,.2,1);display:flex;align-items:center;justify-content:space-between;
+gap:12px;padding:0 4vw;color:var(--bt)}
+.bar.t{top:0;padding-top:env(safe-area-inset-top,0px)}.bar.b{bottom:0;padding-bottom:env(safe-area-inset-bottom,0px)}
+body.cine .bar{height:calc(max(9vh,54px) + env(safe-area-inset-top,0px))}body.cine .bar.b{height:calc(max(9vh,54px) + env(safe-area-inset-bottom,0px))}
+.brand{font-weight:800;letter-spacing:.2em;font-size:12px}#ph{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.14em;color:var(--ac);flex:1;text-align:center}
+#pips{display:flex;gap:5px}#pips i{width:22px;height:4px;border-radius:2px;background:#ffffff30;transition:.4s}#pips i.on{background:var(--ac);box-shadow:0 0 10px var(--ac)}#pips i.done{
+background:var(--ok)}
+#sc{font:800 15px ui-monospace,Menlo,monospace;min-width:92px;text-align:right}#sc.bump{animation:bump .4s}
+#cap{flex:1;font:500 clamp(12px,1.9vw,17px) ui-monospace,Menlo,monospace;text-align:center;min-height:1.4em}
+.ctl{display:flex;gap:8px}.ctl button{background:#ffffff18;color:var(--bt);border:1px solid #ffffff30;border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer}
+#stage{position:absolute;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:calc(max(9vh,54px) + 18px) 4vw;overflow:auto}
+.sc{width:min(1100px,100%);display:flex;flex-direction:column;align-items:center;gap:24px;animation:in .8s both}
+#intro{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:5vw;text-align:center;transition:opacity .8s,transform .8s}
+#intro.off{opacity:0;transform:scale(1.15);pointer-events:none}
+#intro h1{margin:0;font-size:clamp(34px,8vw,84px);letter-spacing:.14em;font-weight:900;background:linear-gradient(90deg,var(--ac),var(--ok),var(--ac));background-size:200%;-webkit-background-clip:text;
+background-clip:text;color:transparent;animation:flow 5s linear infinite}
+#intro p{margin:0;color:var(--mu);letter-spacing:.3em;font-size:12px}
+.ring{width:84px;height:84px;border-radius:50%;border:2px solid var(--ac);display:grid;place-items:center;box-shadow:0 0 30px var(--ac),inset 0 0 20px var(--ac);animation:pulse 2s infinite}
+.row1{display:flex;gap:10px;width:min(780px,100%);flex-wrap:wrap}
+#in{flex:1;min-width:230px;background:var(--bg2);border:1px solid var(--ln);color:var(--tx);border-radius:12px;padding:16px 18px;font:15px ui-monospace,Menlo,monospace;outline:none}
+#in:focus{border-color:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 25%,transparent)}
+.btn{border:0;border-radius:12px;padding:16px 30px;font-weight:800;letter-spacing:.1em;background:var(--ac);color:#fff;cursor:pointer;box-shadow:0 0 26px color-mix(in srgb,var(--ac) 50%,transparent)}
+.smp{font:12px ui-monospace,Menlo,monospace;color:var(--mu)}.smp a{color:var(--ac);cursor:pointer;margin:0 8px;border-bottom:1px dashed var(--ac)}
+.lbl{font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.3em;color:var(--mu);text-align:center}
+.u{position:relative;display:flex;flex-wrap:wrap;justify-content:center;max-width:100%;padding:18px 22px;background:var(--bg2);border:1px solid var(--ln);border-radius:14px;font:600 clamp(13px,2.5vw,
+28px) ui-monospace,Menlo,Consolas,monospace;word-break:break-all;box-shadow:0 0 40px color-mix(in srgb,var(--ac) 12%,transparent)}
+.u i{font-style:normal;display:inline-block;white-space:pre;transition:.25s}.u i.in{animation:chr .4s}.u i.flip{animation:flipc .5s;color:var(--wn)}
+.u i.hit{color:var(--bd);text-shadow:0 0 16px var(--bd);transform:translateY(-5px) scale(1.3)}
+.seg{display:inline-flex;position:relative;white-space:pre;border-bottom:3px solid var(--c);color:var(--c);transition:margin .9s cubic-bezier(.3,1.5,.4,1);padding-bottom:2px}
+.u.split .seg{margin:0 .55em 2em;animation:float 3s ease-in-out infinite}
+.seg b{position:absolute;top:100%;left:0;padding-top:7px;font:700 10px system-ui;letter-spacing:.12em;opacity:0;transition:opacity .6s .6s}.split .seg b{opacity:1}
+.beam{position:absolute;width:3px;left:0;top:0;height:0;opacity:0;background:var(--ac);box-shadow:0 0 18px 6px var(--ac);border-radius:2px;transition:left .45s cubic-bezier(.6,0,.3,1),top .3s,opacity .3s}
+.pop{position:absolute;font:900 20px system-ui;color:var(--bd);animation:fl 1.1s forwards;pointer-events:none;z-index:3}
+.kg{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:9px;width:100%}
+.k{font:600 12px ui-monospace,Menlo,monospace;padding:9px 6px;border:1px solid var(--ln);border-radius:9px;background:var(--bg2);color:var(--mu);text-align:center;transition:.2s}
+.k.on{border-color:var(--ac);color:var(--ac);box-shadow:0 0 16px var(--ac);transform:scale(1.1)}.k.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,var(--ln))}.k.ok::after{content:" ✓"}
+.k.hit{background:var(--bd);color:#fff;border-color:var(--bd);box-shadow:0 0 24px var(--bd);animation:thump .5s}
+.row{display:flex;gap:5vw;align-items:center;justify-content:center;flex-wrap:wrap}
+.tw{display:flex;flex-direction:column-reverse;gap:7px;align-items:stretch;min-width:230px}
+.bl{padding:9px 22px;text-align:center;border-radius:9px;font:700 clamp(14px,2.2vw,20px) ui-monospace,Menlo,monospace;border:1px solid var(--c);color:var(--c);background:var(--bg2);
+animation:drop .7s cubic-bezier(.3,1.5,.5,1) backwards;position:relative}
+.bl small{position:absolute;right:-84px;top:50%;transform:translateY(-50%);font:700 9px system-ui;letter-spacing:.12em;white-space:nowrap}
+.bl.bad{animation:thump .6s infinite alternate;box-shadow:0 0 18px var(--bd)}
+.panel{background:var(--bg2);border:1px solid var(--ln);border-radius:14px;padding:18px 24px;min-width:min(340px,100%);font:600 clamp(12px,1.8vw,15px)/2 ui-monospace,Menlo,monospace}
+.panel div{animation:in .5s both}.t1{color:var(--ok)}.t0{color:var(--bd)}
+.cells{display:flex;gap:7px;align-items:center}.cl{width:32px;height:32px;border-radius:8px;border:1px solid var(--ln);transition:.3s}.cl.on{background:var(--ok);box-shadow:0 0 14px var(--ok)}.cl.on.x{
+background:var(--bd);box-shadow:0 0 14px var(--bd)}.cl.lim{margin-left:14px}
+.big{font:900 clamp(54px,12vw,120px)/1 ui-monospace,Menlo,monospace;text-shadow:0 0 30px var(--ac)}
+.meter{position:relative;height:24px;border-radius:99px;background:var(--bg2);border:1px solid var(--ln);width:100%;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--wn),var(--bd))}.tk{position:absolute;top:0;bottom:0;width:2px;background:var(--tx);opacity:.5}
+.tiers{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}.tr{padding:10px 16px;border:1px solid var(--ln);border-radius:10px;font:700 13px ui-monospace,Menlo,monospace;color:var(--mu);
+background:var(--bg2);transition:.3s}
+.tr.lit{color:var(--wn);border-color:var(--wn)}.tr.sel{background:var(--bd);color:#fff;border-color:var(--bd);transform:scale(1.15);box-shadow:0 0 26px var(--bd)}
+.lens{position:absolute;width:62px;height:62px;border-radius:50%;border:3px solid var(--ac);box-shadow:0 0 24px var(--ac),inset 0 0 16px var(--ac);transform:translate(-50%,-50%);transition:left .12s,
+top .12s;pointer-events:none;opacity:0;z-index:2}
+.cds{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.cd{padding:14px 26px;border:1px solid var(--ln);border-radius:12px;background:var(--bg2);font:800 22px ui-monospace,Menlo,monospace;
+color:var(--mu);text-align:center;min-width:140px;transition:.3s}.cd small{display:block;font:700 10px system-ui;letter-spacing:.2em;margin-top:4px}
+.cd.f{border-color:var(--bd);color:var(--bd);box-shadow:0 0 22px var(--bd);animation:thump .5s}.cd.c{border-color:var(--ok);color:var(--ok)}
+.rc{background:var(--bg2);border:1px solid var(--ln);border-radius:14px;padding:20px 26px;width:min(560px,100%);font:600 clamp(12px,1.9vw,15px)/2.1 ui-monospace,Menlo,monospace}
+.ln{display:flex;justify-content:space-between;animation:in .5s both}.ln.tot{border-top:2px dashed var(--ln);margin-top:8px;font-size:1.5em;font-weight:900;color:var(--ac)}
+.zn{display:flex;height:16px;border-radius:99px;overflow:hidden;width:min(560px,100%);position:relative;margin-top:14px}.zn i{display:block;height:100%}
+.nd{position:absolute;top:-8px;bottom:-8px;width:4px;background:var(--tx);border-radius:2px;left:0;transition:left 1.8s cubic-bezier(.2,.9,.2,1);box-shadow:0 0 12px var(--tx)}
+#ttl{position:fixed;inset:0;z-index:14;display:grid;place-items:center;pointer-events:none;text-align:center;font:900 clamp(24px,6vw,64px) system-ui;letter-spacing:.2em;opacity:0}
+#ttl small{display:block;font:700 12px ui-monospace,Menlo,monospace;letter-spacing:.5em;color:var(--ac);margin-bottom:10px}#ttl.go{animation:ttl 1.3s}
+#wipe{position:fixed;top:0;bottom:0;width:32vw;left:-40vw;z-index:11;pointer-events:none;background:linear-gradient(90deg,transparent,var(--ac),transparent);opacity:.25}#wipe.go{animation:wipe .8s}
+#vd{position:fixed;inset:0;z-index:15;display:none;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:calc(max(9vh,54px) + 10px) 5vw;text-align:center;overflow:hidden;
+background:radial-gradient(circle,color-mix(in srgb,var(--c) 16%,var(--bg)),var(--bg) 85%);color:var(--c)}
+#vd.on{display:flex;animation:in .6s both}
+.rays{position:absolute;width:150vmax;height:150vmax;z-index:-1;background:repeating-conic-gradient(color-mix(in srgb,var(--c) 22%,transparent) 0 6deg,transparent 6deg 18deg);
+animation:spin 24s linear infinite;-webkit-mask:radial-gradient(circle,#000,transparent 50%);mask:radial-gradient(circle,#000,transparent 50%)}
+.haz{position:absolute;left:0;right:0;height:18px;background:repeating-linear-gradient(45deg,var(--bd) 0 20px,#000 20px 40px);animation:slide 1s linear infinite}
+.vi{width:clamp(90px,16vw,150px);fill:none;stroke:var(--c);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 14px var(--c))}.vi path,.vi circle{stroke-dasharray:90;
+stroke-dashoffset:90;animation:draw 1.1s .3s forwards}
+.vt{position:relative;font:900 clamp(26px,7.5vw,88px)/1.05 system-ui;letter-spacing:.03em;text-shadow:0 0 30px var(--c);text-transform:uppercase}
+.danger .vt::before,.danger .vt::after{content:attr(data-t);position:absolute;left:0;right:0;top:0;mix-blend-mode:screen}.danger .vt::before{color:#0ff;animation:g1 .45s infinite steps(2)}
+.danger .vt::after{color:#f0f;animation:g2 .45s infinite steps(2)}
+.vs{font:600 clamp(12px,2vw,17px) ui-monospace,Menlo,monospace;color:var(--tx);opacity:.85}
+.shk{animation:shk .7s}
+@keyframes in{from{opacity:0;transform:scale(1.05);filter:blur(8px)}}@keyframes chr{from{opacity:0;transform:translateY(-14px) scale(1.6);color:var(--ac)}}
+@keyframes flipc{50%{transform:rotateX(90deg);color:var(--wn)}}@keyframes float{50%{transform:translateY(-6px)}}
+@keyframes thump{50%{transform:scale(1.2)}}@keyframes fl{to{transform:translateY(-46px);opacity:0}}@keyframes drop{from{transform:translateY(-120px);opacity:0}}
+@keyframes wipe{to{transform:translateX(200vw)}}@keyframes ttl{0%{opacity:0;letter-spacing:.6em}25%,70%{opacity:1;letter-spacing:.2em}100%{opacity:0;letter-spacing:.1em;filter:blur(6px)}}
+@keyframes bump{50%{transform:scale(1.4);color:var(--wn)}}@keyframes vig{50%{opacity:.35}}@keyframes grain{to{transform:translate(-4%,3%)}}@keyframes flow{to{background-position:200%}}
+@keyframes pulse{50%{transform:scale(1.12)}}@keyframes spin{to{transform:rotate(360deg)}}@keyframes slide{to{background-position:56px 0}}@keyframes draw{to{stroke-dashoffset:0}}
+@keyframes g1{0%{clip-path:inset(10% 0 60% 0);transform:translate(-5px)}50%{clip-path:inset(60% 0 10% 0);transform:translate(5px)}}@keyframes g2{0%{clip-path:inset(50% 0 20% 0);transform:translate(5px)}
+50%{clip-path:inset(5% 0 70% 0);transform:translate(-5px)}}
+@keyframes shk{10%,90%{transform:translate(-4px,2px)}30%,70%{transform:translate(9px,-4px)}50%{transform:translate(-11px,5px)}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style></head>
+<body>
+<div id="grain"></div><div id="scan"></div><div id="tint"></div><canvas id="fx"></canvas><div id="wipe"></div><div id="ttl"></div>
+<div class="bar t"><span class="brand">PHISHGUARD</span><span id="ph">STANDBY</span><div id="pips"><i></i><i></i><i></i><i></i><i></i><i></i></div><span id="sc">RISK 000</span></div>
+<div class="bar b"><span id="cap"></span><div class="ctl"><button id="mute">&#128266;</button><button id="skip">SKIP ▸▸</button></div></div>
+<div id="stage"></div>
+<div id="vd"></div>
+<div id="intro">
+ <div class="ring">
+<svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--ac)">
+<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M9 12l2 2 4-4"/></svg></div>
+ <h1>PHISHGUARD</h1><p>CINEMATIC URL THREAT ANALYSIS</p>
+ <div class="row1"><input id="in" type="text" placeholder="enter the url:" spellcheck="false" autocomplete="off" aria-label="URL"><button class="btn" id="go">ANALYSE ▸</button></div>
+ <div class="smp">Try:
+<a data-u="https://www.google.com">safe site</a>
+<a data-u="http://secure.login.verify-account.paypal.com.update.bank-confirm.xyz/signin?password=reset">phishing</a>
+<a data-u="http://user@192.168.0.1/login..html">@ trick</a></div>
+</div>
+<script>
+/* ===== CORE LOGIC (JavaScript port of the original Python) ===== */
+const suspicious_keywords=["login","signin","verify","verification","account","secure","update","password","reset","banking","bank","wallet","payment","confirm","authenticate","credential","suspend",
+"unlock","webscr","recover"];
+function hostnameOf(url){const m=url.match(/^(?:[a-zA-Z][a-zA-Z0-9+.\-]*:)?\/\/([^\/?#]*)/);if(!m)return null;let h=m[1];h=h.substring(h.lastIndexOf("@")+1);if(h.startsWith("[")){const e=h.indexOf("]");
+h=e>0?h.slice(1,e):h}else h=h.split(":")[0];return h===""?null:h.toLowerCase()}
+function find_keywords(url){const f=[];for(const k of suspicious_keywords){if(url.includes(k))f.push(k)}return f}
+function detect_excessive_subdomains(url){const hostname=hostnameOf(url);if(hostname===null)return false;const parts=hostname.split(".");const subdomains=parts.length-2;return subdomains>3}
+function detect_url_length(url){let score;if(url.length>=50)score=75;else if(url.length>=30)score=50;else if(url.length>=20)score=30;else score=10;return score}
+function detect_suspicious_characters(url){const sc=["@",".."],found=[];for(const c of sc){if(url.includes(c))found.push(c)}return found}
+function calculate_risk_score(kw,exc,len,chars){let r=0;for(const k of kw)r+=5;if(exc===true)r+=20;r+=len;for(const c of chars)r+=10;return r}
+function verdictOf(s){if(s>=100)return{t:"ALERT!!! url is dangerous",l:"danger"};if(s>=80)return{t:"url is suspicious",l:"warn"};if(s>=60)return{t:"alert",l:"warn"};return{t:"not suspicious",l:"safe"}}
+/* ===== END CORE LOGIC ===== */
+const $=s=>document.querySelector(s),E=c=>c.replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
+let speed=1,muted=false,S=0,busy=false,capT;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms*speed)),css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+let AC;function snd(f,d=.08,t="square",v=.04,sl=0){if(muted)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const o=AC.createOscillator(),g=AC.createGain(),n=AC.currentTime;
+o.type=t;o.frequency.setValueAtTime(f,n);if(sl)o.frequency.exponentialRampToValueAtTime(Math.max(40,f+sl),n+d);g.gain.setValueAtTime(v,n);g.gain.exponentialRampToValueAtTime(.0001,n+d);o.connect(g);
+g.connect(AC.destination);o.start();o.stop(n+d)}catch(e){}}
+/* particles */
+const cv=$("#fx"),cx=cv.getContext("2d");let P=[];
+function fit(){const d=devicePixelRatio||1;cv.width=innerWidth*d;cv.height=innerHeight*d;cx.setTransform(d,0,0,d,0,0)}fit();addEventListener("resize",fit);
+for(let i=0;i<40;i++)P.push({x:Math.random()*innerWidth,y:Math.random()*innerHeight,vx:0,vy:-.2-Math.random()*.3,l:1e9,a:1,amb:1});
+function burst(x,y,col,n=26){for(let i=0;i<n;i++){const a=Math.random()*6.28,s=2+Math.random()*6;P.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:40+Math.random()*30,a:1,c:col})}}
+const bur=(el,v)=>{if(!el)return;const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,css(v))};
+(function loop(){cx.clearRect(0,0,innerWidth,innerHeight);const ac=css("--ac");for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.amb){if(p.y<0){p.y=innerHeight;p.x=Math.random()*innerWidth}
+cx.globalAlpha=.25;cx.fillStyle=ac;cx.fillRect(p.x,p.y,2,2)}else{p.vy+=.12;p.l--;cx.globalAlpha=Math.max(0,p.l/50);cx.fillStyle=p.c;cx.fillRect(p.x,p.y,3,3)}}
+P=P.filter(p=>p.l>0);requestAnimationFrame(loop)})();
+/* helpers */
+function say(t){clearInterval(capT);const c=$("#cap");c.textContent="";let i=0;capT=setInterval(()=>{c.textContent=t.slice(0,++i);if(i>=t.length)clearInterval(capT)},speed<1?2:16)}
+function scene(h){$("#stage").innerHTML=`<div class="sc">${h}</div>`}
+async function phase(n,name,cap){$("#ph").textContent=`PHASE 0${n} · ${name}`;[...$("#pips").children].forEach((p,i)=>p.className=i<n-1?"done":i==n-1?"on":"");
+ const t=$("#ttl");t.innerHTML=`<div><small>PHASE 0${n}</small>${name}</div>`;t.classList.remove("go");void t.offsetWidth;t.classList.add("go");const w=$("#wipe");w.classList.remove("go");
+void w.offsetWidth;w.classList.add("go");
+ snd(90,.5,"sawtooth",.06,60);say(cap);$("#stage").innerHTML="";await sleep(950)}
+function addScore(n){S+=n;const s=$("#sc");s.textContent="RISK "+String(S).padStart(3,"0");s.classList.remove("bump");void s.offsetWidth;s.classList.add("bump")}
+const strip=u=>u.split("").map((c,i)=>`<i data-i="${i}">${E(c)}</i>`).join(""),ch=i=>$(`#u i[data-i="${i}"]`);
+function beam(b,i){const c=ch(i);b.style.opacity=1;b.style.left=c.offsetLeft+"px";b.style.top=c.offsetTop-8+"px";b.style.height=c.offsetHeight+16+"px"}
+function pop(i,t){const c=ch(i),d=document.createElement("div");d.className="pop";d.textContent=t;d.style.left=c.offsetLeft+"px";d.style.top=c.offsetTop-24+"px";$("#u").appendChild(d);
+setTimeout(()=>d.remove(),1200)}
+function segs(u){const m=u.match(/^((?:[a-z][a-z0-9+.\-]*:)?\/\/)([^\/?#]*)([\s\S]*)$/);if(!m)return[[u,"--wn","NO HOSTNAME (urlparse gives None)"]];
+ const o=[[m[1],"--mu","SCHEME"]];let a=m[2],at=a.lastIndexOf("@");if(at>=0){o.push([a.slice(0,at+1),"--bd","USERINFO @"]);a=a.slice(at+1)}
+ let host=a,port="";if(!a.startsWith("[")){const c=a.indexOf(":");if(c>=0){host=a.slice(0,c);port=a.slice(c)}}
+ const ps=host.split("."),L=ps.length-1;ps.forEach((p,i)=>{const d=i>=L-1;o.push([p+(i<L?".":""),d?"--ok":"--ac",d?(i===L?"TLD":"DOMAIN"):"SUBDOMAIN"])});
+ if(port)o.push([port,"--mu","PORT"]);const r=m[3];if(r){const q=r.search(/[?#]/);if(q>0){o.push([r.slice(0,q),"--wn","PATH"]);o.push([r.slice(q),"--bd","QUERY"])}else if(q===0)o.push([r,"--bd","QUERY"]);
+else o.push([r,"--wn","PATH"])}return o}
+/* PHASE 1 – dissect */
+async function p1(raw,U){await phase(1,"TARGET ACQUISITION","Target locked. Normalising and dissecting the URL…");
+ scene(`<div class="lbl">INCOMING TARGET</div><div class="u" id="u"></div><div class="lbl" id="st"></div>`);const u=$("#u"),st=$("#st"),d=Math.min(45,1500/Math.max(raw.length,1));
+ for(const c of raw.split("")){u.insertAdjacentHTML("beforeend",`<i class="in">${E(c)}</i>`);snd(600+Math.random()*500,.02,"square",.012);await sleep(d)}
+ await sleep(500);
+ if(raw!==U){say("url = url.lower() → every character is normalised");st.textContent="url = url.lower()";const is=[...u.children];for(let k=0;k<is.length;k++){
+if(U[k]!==undefined&&U[k]!==is[k].textContent){is[k].classList.add("flip");is[k].textContent=U[k];snd(900,.03,"triangle",.02);await sleep(14)}}await sleep(700)}else{
+st.textContent="already lowercase – nothing to change";await sleep(500)}
+ const sg=segs(U);u.innerHTML=sg.map(([t,c,l])=>`<span class="seg" style="--c:var(${c})">${E(t)}<b>${l}</b></span>`).join("");await sleep(60);
+ say("urlparse() splits the target into scheme · host · path · query");st.textContent=`urlparse → ${sg.length} segment${sg.length>1?"s":""}`;u.classList.add("split");snd(200,.5,"sawtooth",.05,500);
+await sleep(2800)}
+/* PHASE 2 – keywords */
+async function p2(U){await phase(2,"KEYWORD INTERROGATION","Interrogating 20 known phishing keywords against the target…");
+ scene(`<div class="u" id="u">${strip(U)}<div class="beam" id="bm"></div></div><div class="lbl">KEYWORD DATABASE</div>
+<div class="kg">${suspicious_keywords.map(k=>`<div class="k">${k}</div>`).join("")}</div>`);
+ const ks=[...document.querySelectorAll(".k")],bm=$("#bm");await sleep(500);
+ for(let n=0;n<ks.length;n++){const k=suspicious_keywords[n],el=ks[n];el.classList.add("on");snd(260+n*20,.04,"square",.025);await sleep(95);el.classList.remove("on");
+ if(U.includes(k)){const i=U.indexOf(k);say(`MATCH → "${k}" found at position ${i} (+5)`);beam(bm,i);await sleep(300);for(let j=i;j<i+k.length;j++)ch(j).classList.add("hit");el.classList.add("hit");
+pop(i,"+5");addScore(5);snd(150,.3,"sawtooth",.07,-80);bur(ch(i),"--bd");await sleep(650)}
+ else el.classList.add("ok")}
+ bm.style.opacity=0;say("Keyword sweep complete.");await sleep(900)}
+/* PHASE 3 – subdomains */
+async function p3(U,sub){await phase(3,"SUBDOMAIN DEPTH","hostname.split(\".\") → counting layers beyond domain + TLD");
+ const h=hostnameOf(U);if(h===null){scene(`<div class="panel"><div>hostname = <b style="color:var(--wn)">None</b></div><div>→ return False</div></div>`);await sleep(2200);return}
+ const ps=h.split("."),n=ps.length-2,m=Math.min(12,Math.max(6,n+1));
+ scene(`<div class="row"><div class="tw" id="tw"></div><div class="panel" id="pn"></div></div><div class="cells" id="cl">${Array.from({length:m},(_,i)=>`<div class="cl">
+</div>${i==2?'<div style="width:2px;height:44px;background:var(--wn)"></div>':""}`).join("")}<span class="lbl lim">LIMIT 3</span></div>`);
+ for(let i=ps.length-1;i>=0;i--){const dom=i>=ps.length-2;$("#tw").insertAdjacentHTML("beforeend",
+`<div class="bl" style="--c:var(${dom?"--ok":"--ac"})">${E(ps[i])}<small>${dom?(i==ps.length-1?"TLD":"DOMAIN"):"SUBDOMAIN"}</small></div>`);snd(180+i*30,.15,"triangle",.05);await sleep(450)}
+ const L=[`hostname = "${E(h)}"`,`parts = ${ps.length} (split on ".")`,`subdomains = ${ps.length} − 2 = <b>${n}</b>`];const pn=$("#pn");
+ for(const l of L){pn.insertAdjacentHTML("beforeend",`<div>${l}</div>`);snd(500,.04);await sleep(600)}
+ const cells=[...$("#cl").querySelectorAll(".cl")];for(let i=0;i<Math.max(0,n);i++){cells[i].classList.add("on");if(i>=3)cells[i].classList.add("x");snd(300+i*60,.08,"square",.04);await sleep(280)}
+ pn.insertAdjacentHTML("beforeend",`<div class="${sub?"t0":"t1"}">${n} > 3 ? → <b>${sub?"True":"False"}</b></div>`);
+ if(sub){say("Excessive subdomains detected (+20)");document.querySelectorAll(".bl:not([style*='--ok'])").forEach(b=>{b.classList.add("bad");b.style.setProperty("--c","var(--bd)")});addScore(20);snd(120,
+.4,"sawtooth",.08,-60);bur($("#tw"),"--bd");$("#stage").classList.add("shk");setTimeout(()=>$("#stage").classList.remove("shk"),800)}else say("Subdomain depth is normal (+0)");
+ await sleep(1800)}
+/* PHASE 4 – length */
+async function p4(U,ln){await phase(4,"LENGTH ANALYSIS","Measuring the URL – long URLs hide their true destination");const L=U.length,tiers=[[0,10],[20,30],[30,50],[50,75]];
+ scene(`<div class="big" id="bn">0</div><div class="lbl">CHARACTERS</div><div class="meter"><div class="fill" id="fl"></div>${[20,30,50].map(v=>`<div class="tk" style="left:${v/80*100}%">
+</div>`).join("")}</div><div class="tiers">${tiers.map(([a,s],i)=>`<div class="tr" id="t${i}">${["< 20","≥ 20","≥ 30","≥ 50"][i]} → ${s}</div>`).join("")}</div>`);
+ const stp=Math.max(1,Math.ceil(L/55));for(let i=stp;;i+=stp){const v=Math.min(i,L);$("#bn").textContent=v;$("#fl").style.width=Math.min(100,v/80*100)+"%";tiers.forEach(([a],j)=>{
+if(v>=a&&j>0)$("#t"+j).classList.add("lit")});snd(200+v*7,.03,"square",.02);await sleep(38);if(v>=L)break}
+ await sleep(400);const sel=tiers.findIndex(t=>t[1]===ln);$("#t"+sel).classList.add("sel");say(`${L} characters → length score ${ln}`);addScore(ln);snd(140,.35,"sawtooth",.07,-50);bur($("#t"+sel),
+ln>=50?"--bd":"--wn");await sleep(1800)}
+/* PHASE 5 – characters */
+async function p5(U,chr){await phase(5,"CHARACTER SWEEP","Scanning for @ (credential trick) and .. (path trick)");
+ scene(`<div class="u" id="u">${strip(U)}<div class="lens" id="ls"></div></div><div class="cds"><div class="cd" id="c0">@<small>SCANNING</small></div><div class="cd" id="c1">..<small>SCANNING</small></div>
+</div>`);
+ const ls=$("#ls"),hits={};["@",".."].forEach((s,k)=>{let p=U.indexOf(s);while(p>=0){hits[p]=[k,s.length];p=U.indexOf(s,p+1)}});ls.style.opacity=1;
+ const stp=Math.max(1,Math.ceil(U.length/50));for(let i=0;i<U.length;i+=stp){const c=ch(i);ls.style.left=c.offsetLeft+c.offsetWidth/2+"px";ls.style.top=c.offsetTop+c.offsetHeight/2+"px";snd(400,.02,
+"square",.012);
+ for(let j=i;j<i+stp;j++)if(hits[j]){const[k,l]=hits[j];for(let q=j;q<j+l;q++)ch(q).classList.add("hit");$("#c"+k).className="cd f";snd(160,.3,"sawtooth",.07,-80);bur(ch(j),"--bd");await sleep(380)}
+await sleep(34)}
+ ls.style.opacity=0;["@",".."].forEach((s,k)=>{const f=chr.includes(s),c=$("#c"+k);c.className="cd "+(f?"f":"c");c.querySelector("small").textContent=f?"FOUND +10":"CLEAR";if(f)addScore(10)});
+ say(chr.length?`Suspicious characters found: ${chr.join(" ")}`:"No suspicious characters.");await sleep(1900)}
+/* PHASE 6 – ledger */
+async function p6(kw,sub,ln,chr,score){await phase(6,"RISK ASSEMBLY","Totalling every signal into a single risk score…");
+ const rows=[[`keywords × ${kw.length}`,kw.length*5],[`excessive subdomains`,sub?20:0],[`url length`,ln],[`suspicious characters × ${chr.length}`,chr.length*10]];
+ scene(`<div class="rc" id="rc"></div><div class="zn" id="zn"><i style="width:40%;background:var(--ok)"></i><i style="width:13.33%;background:var(--wn)"></i>
+<i style="width:13.33%;background:color-mix(in srgb,var(--wn) 50%,var(--bd))"></i><i style="width:33.33%;background:var(--bd)"></i><div class="nd" id="nd"></div></div>
+<div class="lbl">0 · SAFE &lt;60 · ALERT 60 · SUSPICIOUS 80 · DANGEROUS 100+</div>`);const rc=$("#rc");
+ for(const[l,v]of rows){rc.insertAdjacentHTML("beforeend",`<div class="ln"><span>${l}</span><span>+${v}</span></div>`);snd(500,.05);await sleep(650)}
+ rc.insertAdjacentHTML("beforeend",`<div class="ln tot"><span>TOTAL</span><span id="tt">0</span></div>`);$("#nd").style.left=`calc(${Math.min(100,score/150*100)}% - 2px)`;
+ const t0=performance.now(),D=1800*speed;await new Promise(r=>(function f(t){const p=Math.min(1,(t-t0)/D);$("#tt").textContent=Math.round(score*(1-Math.pow(1-p,3)));snd(300+p*600,.02,"square",
+.015);p<1?requestAnimationFrame(f):r()})(t0));await sleep(1100)}
+/* VERDICT */
+async function verdict(score){const v=verdictOf(score),vd=$("#vd"),c={danger:"--bd",warn:"--wn",safe:"--ok"}[v.l];
+ const ic={danger:'<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.01"/>',warn:'<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.01"/>',
+safe:'<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>'}[v.l];
+ document.body.classList.add(v.l);vd.style.setProperty("--c",`var(${c})`);
+vd.innerHTML=`${v.l==="safe"?'<div class="rays"></div>':""}${v.l==="danger"?'<div class="haz" style="top:calc(max(9vh,54px) + 0px)"></div><div class="haz" style="bottom:calc(max(9vh,54px) + 0px)"></div>':""}
+<svg class="vi" viewBox="0 0 24 24">${ic}</svg>
+<div class="vt" data-t="${E(v.t)}">${E(v.t)}</div>
+<div class="vs">RISK SCORE ${score} · ${v.l==="danger"?"DO NOT OPEN THIS LINK":v.l==="safe"?"NO PHISHING INDICATORS TRIGGERED":"PROCEED WITH CAUTION"}</div>
+<button class="btn" id="again" style="--ac:var(${c})">ANALYSE ANOTHER URL</button>`;
+ vd.className="on";$("#again").onclick=reset;say(v.t);$("#pips").querySelectorAll("i").forEach(p=>p.className="done");$("#ph").textContent="ANALYSIS COMPLETE";
+ const W=()=>[Math.random()*innerWidth,Math.random()*innerHeight*.8+60];
+ if(v.l==="danger"){vd.classList.add("shk");const f=document.createElement("div");
+f.style.cssText="position:fixed;inset:0;z-index:25;background:var(--bd);opacity:.7;pointer-events:none;transition:opacity 1s";document.body.appendChild(f);requestAnimationFrame(()=>f.style.opacity=0);
+setTimeout(()=>f.remove(),1100);
+ for(let i=0;i<7;i++)setTimeout(()=>{snd(520,.3,"sawtooth",.07,520);setTimeout(()=>snd(1040,.3,"sawtooth",.07,-520),300)},i*620*speed);
+ for(let i=0;i<16;i++)setTimeout(()=>burst(...W(),css("--bd"),30),i*220*speed)}
+ else if(v.l==="safe"){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>snd(f,.5,"triangle",.07),i*160*speed));for(let i=0;i<14;i++)setTimeout(()=>burst(...W(),css(i%2?"--ok":"--ac"),30),i*200*speed)}
+ else{snd(330,.5,"triangle",.07);setTimeout(()=>snd(330,.5,"triangle",.07),300*speed);for(let i=0;i<6;i++)setTimeout(()=>burst(...W(),css("--wn"),26),i*250*speed)}}
+async function run(raw){if(busy)return;busy=true;speed=1;S=0;addScore(0);$("#intro").classList.add("off");document.body.classList.add("cine");await sleep(1300);
+ const U=raw.toLowerCase(),kw=find_keywords(U),sub=detect_excessive_subdomains(U),ln=detect_url_length(U),chr=detect_suspicious_characters(U),score=calculate_risk_score(kw,sub,ln,chr);
+ await p1(raw,U);await p2(U);await p3(U,sub);await p4(U,ln);await p5(U,chr);await p6(kw,sub,ln,chr,score);$("#ttl").innerHTML="";await verdict(score);$("#stage").innerHTML="";
+$("#skip").style.visibility="hidden"}
+function reset(){busy=false;speed=1;S=0;$("#sc").textContent="RISK 000";document.body.className="";$("#vd").className="";$("#vd").innerHTML="";$("#stage").innerHTML="";$("#ph").textContent="STANDBY";
+$("#cap").textContent="";$("#pips").querySelectorAll("i").forEach(p=>p.className="");$("#intro").classList.remove("off");$("#skip").style.visibility="visible";$("#in").focus()}
+const go=()=>{const v=$("#in").value.trim();if(v)run($("#in").value.trim())};
+$("#go").onclick=go;$("#in").addEventListener("keydown",e=>{if(e.key==="Enter")go()});
+document.querySelectorAll(".smp a").forEach(a=>a.onclick=()=>{$("#in").value=a.dataset.u;go()});
+$("#skip").onclick=()=>{speed=.12};$("#mute").onclick=e=>{muted=!muted;e.target.textContent=muted?"\u{1F507}":"\u{1F50A}"};
+</script></body></html>
