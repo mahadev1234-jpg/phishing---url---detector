@@ -20,5 +20,9 @@ The core detection engine (written from scratch in Python) evaluates four distin
  🏗️ Architecture & Credits
 - Core URL Parsing, Heuristic Checks & Risk-Scoring Engine: Written 100% from scratch in Python (urlcheck.py).
 - Terminal Analyzing Animation: Added with AI assistance for cleaner CLI user experience.
+- <img width="1352" height="276" alt="Checking with suspicious URL" src="https://github.com/user-attachments/assets/77090118-86a3-4b78-ac6f-74951c106149" />
+<img width="1361" height="275" alt="Checking with non_suspicious URL" src="https://github.com/user-attachments/assets/99dd10a0-37fd-4c0c-a851-1c86498c9ab0" />
+
+
 
 
